@@ -9,38 +9,64 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const slug=s=>String(s).toLowerCase().normalize("NFKD").replace(/[^\w\s-]/g,"").trim().replace(/[\s_]+/g,"-").replace(/-+/g,"-")||"bar";
 const status=t=>{$("status").textContent=t||""};
 
-// Shared catalog comes from data.json in the repo; Claude updates it.
-// Bars you create and your stars stay on this device.
-let remote=[],barId=ls.get("jukebox.bar",""),modalMode="new",photos=[];
-const localBars=()=>ls.get("jukebox.localBars",[]);
-const allBars=()=>{
-  const m=new Map(remote.map(b=>[b.id,{id:b.id,name:String(b.name||b.id),cards:Array.isArray(b.cards)?b.cards:[]}]));
-  for(const b of localBars())if(!m.has(b.id))m.set(b.id,{id:b.id,name:b.name,cards:[],local:true});
-  const names=ls.get("jukebox.names",{});
-  for(const [id,n] of Object.entries(names))if(m.has(id))m.get(id).name=n;
-  return [...m.values()].sort((a,b)=>a.name.localeCompare(b.name));
-};
+// Same setup as the workout app: shared data syncs through JSONBin (key built in, like there),
+// photos are read by Claude vision with the Anthropic key saved in Settings on each device.
+const JSONBIN_KEY="$2a$10$Suhd6ugh.yjzb8tt/KynCuzQNrHQtw0xZSCQRjrpx9893YzyKheoa";
+const BIN="https://api.jsonbin.io/v3/b";
+const AI_DEFAULT="";                       // paste a key here to skip Settings on every device
+const AI_MODELS=["claude-sonnet-5-5","claude-haiku-4-5"];
+const aiKey=()=>(ls.get("jukebox.aikey","")||"").trim()||AI_DEFAULT;
+let state={bars:[],favs:{}},seed=null,binId="",barId=ls.get("jukebox.bar",""),modalMode="new";
+const allBars=()=>[...state.bars].map(b=>({...b,name:String(b.name||b.id),cards:Array.isArray(b.cards)?b.cards:[]})).sort((a,b)=>a.name.localeCompare(b.name));
 const curBar=()=>allBars().find(b=>b.id===barId);
-const favSet=()=>new Set(ls.get("jukebox.favs."+barId,[]));
+const favSet=()=>new Set(state.favs?.[barId]||[]);
+const clean=d=>({bars:Array.isArray(d?.bars)?d.bars.map(b=>({...b,cards:(b.cards||[]).map(c=>({id:c.id||c.disc,...c}))})):[],favs:d?.favs&&typeof d.favs==="object"?d.favs:{}});
 
+async function getBin(){
+  const r=await fetch(`${BIN}/${binId}/latest`,{headers:{"X-Master-Key":JSONBIN_KEY,"X-Bin-Meta":"false"},cache:"no-store"});
+  if(!r.ok)throw new Error("bin "+r.status);
+  return clean(await r.json());
+}
 async function load(){
   status("Loading…");
+  try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});seed=r.ok?await r.json():{bars:[]}}catch{seed=seed||{bars:[]}}
+  binId=seed?.binId||ls.get("jukebox.binId","");
   try{
-    const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});
-    if(!r.ok)throw new Error(r.status);
-    const d=await r.json();
-    remote=Array.isArray(d?.bars)?d.bars:[];
-    ls.set("jukebox.cache",remote);
-    status("");
+    state=binId?await getBin():clean(seed);
+    ls.set("jukebox.cache",state);status("");
   }catch{
-    remote=ls.get("jukebox.cache",[]);
-    status(remote.length?"Offline — showing the last saved catalog.":"Couldn't load the catalog. Check your connection and tap Refresh.");
+    state=clean(ls.get("jukebox.cache",seed));
+    status("Offline — showing the last saved catalog.");
   }
-  const bars=allBars();
-  if(!bars.some(b=>b.id===barId))barId=bars[0]?.id||"";
-  fillBars();render();
+  if(!allBars().some(b=>b.id===barId))barId=allBars()[0]?.id||"";
+  fillBars();render();renderCards();syncNote();
 }
-
+// Every change: pull the latest, apply it, push it back, so two phones don't clobber each other.
+let chain=Promise.resolve();
+function mutate(fn){
+  fn(state);fillBars();render();renderCards();
+  chain=chain.then(async()=>{
+    try{
+      if(binId){
+        const fresh=await getBin();fn(fresh);
+        const r=await fetch(`${BIN}/${binId}`,{method:"PUT",headers:{"Content-Type":"application/json","X-Master-Key":JSONBIN_KEY},body:JSON.stringify(fresh)});
+        if(!r.ok)throw new Error("save "+r.status);
+        state=fresh;
+      }else{
+        const base=clean(seed);fn(base);
+        const r=await fetch(BIN,{method:"POST",headers:{"Content-Type":"application/json","X-Master-Key":JSONBIN_KEY,"X-Bin-Name":"jukebox-catalog","X-Bin-Private":"true"},body:JSON.stringify(base)});
+        if(!r.ok)throw new Error("create "+r.status);
+        binId=(await r.json())?.metadata?.id||"";ls.set("jukebox.binId",binId);state=base;
+      }
+      ls.set("jukebox.cache",state);status("");
+    }catch(e){status("Couldn't sync that change ("+e.message+"). Tap Refresh to retry.")}
+    fillBars();render();renderCards();syncNote();
+  });
+  return chain;
+}
+function syncNote(){
+  $("syncInfo").textContent=binId?(seed?.binId?"Synced across devices.":`Sync id: ${binId} — send this to Claude once so every device uses it.`):"Syncing starts with your first change.";
+}
 /* ---------- catalog ---------- */
 function songs(){
   const out=[],b=curBar();
@@ -93,8 +119,8 @@ $("closeAll").onclick=()=>$("list").querySelectorAll("details").forEach(d=>d.ope
 $("refresh").onclick=load;
 $("catalog").addEventListener("click",e=>{
   const b=e.target.closest(".star");if(!b||!barId)return;
-  const s=favSet(),k=b.dataset.k;s.has(k)?s.delete(k):s.add(k);
-  ls.set("jukebox.favs."+barId,[...s]);render();
+  const k=b.dataset.k,id=barId;
+  mutate(st=>{const s=new Set(st.favs?.[id]||[]);s.has(k)?s.delete(k):s.add(k);(st.favs??={})[id]=[...s]});
 });
 
 /* ---------- export ---------- */
@@ -146,43 +172,101 @@ $("mcancel").onclick=()=>{$("modal").hidden=true};
 $("mform").addEventListener("submit",e=>{
   e.preventDefault();
   const name=$("bname").value.trim().slice(0,60);if(!name)return;
+  $("modal").hidden=true;
   if(modalMode==="new"){
-    const taken=new Set(allBars().map(b=>b.id));let id=slug(name),i=2;while(taken.has(id))id=slug(name)+"-"+i++;
-    ls.set("jukebox.localBars",[...localBars(),{id,name}]);
-    $("modal").hidden=true;chooseBar(id);showUpload();
+    const taken=new Set(state.bars.map(b=>b.id));let id=slug(name),i=2;while(taken.has(id))id=slug(name)+"-"+i++;
+    barId=id;ls.set("jukebox.bar",id);
+    mutate(st=>{if(!st.bars.some(b=>b.id===id))st.bars.push({id,name,cards:[]})});
+    showUpload();
   }else{
-    const n=ls.get("jukebox.names",{});n[barId]=name;ls.set("jukebox.names",n);
-    const lb=localBars().map(b=>b.id===barId?{...b,name}:b);ls.set("jukebox.localBars",lb);
-    $("modal").hidden=true;fillBars();render();
+    const id=barId;mutate(st=>{const b=st.bars.find(x=>x.id===id);if(b)b.name=name});
   }
 });
 
 /* ---------- photos ---------- */
-function showUpload(){if(!barId){openModal("new");return}$("catalog").hidden=true;$("upload").hidden=false;scrollTo(0,0)}
+function showUpload(){if(!barId){openModal("new");return}$("needKey").hidden=!!aiKey();$("catalog").hidden=true;$("upload").hidden=false;renderCards();scrollTo(0,0)}
 function showCatalog(){$("upload").hidden=true;$("catalog").hidden=false;scrollTo(0,0)}
 $("addPhotos").onclick=showUpload;$("back").onclick=showCatalog;
-function drawThumbs(){
-  $("thumbs").innerHTML=photos.map((p,i)=>`<div><img src="${p.url}" alt="Photo ${i+1}"><button data-i="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join("");
-  $("sendRow").hidden=!photos.length;
-  $("sendNote").textContent=photos.length?`${photos.length} photo${photos.length>1?"s":""} ready`:"";
+
+function renderCards(){
+  if(!$("cards"))return;
+  const list=[...(curBar()?.cards||[])].sort((a,b)=>(a.disc||"zz").localeCompare(b.disc||"zz"));
+  $("cards").innerHTML=list.length?list.map(c=>`<div class="crd" data-id="${esc(c.id)}"><span><b>Disc ${esc(c.disc||"??")}</b>${c.discSure===false||!c.disc?" · needs a check":""} · ${(c.songs||[]).length} songs</span><input inputmode="numeric" maxlength="2" value="${esc(c.disc||"")}" aria-label="Disc number"><button class="btn sv">Save</button><button class="btn dl">Delete</button></div>`).join(""):'<p class="empty" style="margin-left:0">No cards yet.</p>';
 }
-$("thumbs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const [p]=photos.splice(+b.dataset.i,1);URL.revokeObjectURL(p.url);drawThumbs()});
-for(const id of ["cam","roll"])$(id).addEventListener("change",e=>{
-  for(const f of e.target.files)photos.push({f,url:URL.createObjectURL(f)});
-  e.target.value="";drawThumbs();
+$("cards").addEventListener("click",e=>{
+  const row=e.target.closest(".crd");if(!row)return;
+  const cid=row.dataset.id,id=barId;
+  if(e.target.classList.contains("dl")){
+    if(e.target.dataset.arm!=="1"){e.target.dataset.arm="1";e.target.textContent="Tap again to delete";return}
+    mutate(st=>{const b=st.bars.find(x=>x.id===id);if(b)b.cards=b.cards.filter(c=>c.id!==cid)});
+  }
+  if(e.target.classList.contains("sv")){
+    const disc=pad(row.querySelector("input").value);if(disc==="00")return;
+    mutate(st=>{const b=st.bars.find(x=>x.id===id);if(!b)return;const c=b.cards.find(x=>x.id===cid);if(!c)return;
+      b.cards=b.cards.filter(x=>x===c||x.id!==disc);c.disc=disc;c.discSure=true;c.id=disc});
+  }
 });
-$("clear").onclick=()=>{photos.forEach(p=>URL.revokeObjectURL(p.url));photos=[];drawThumbs()};
-$("send").onclick=async()=>{
-  const b=curBar();if(!photos.length||!b)return;
-  const n=b.name.replace(/[^\w-]+/g,"_");
-  const files=photos.map((p,i)=>new File([p.f],`${n}_${String(i+1).padStart(2,"0")}.${(p.f.type.split("/")[1]||"jpg").replace("jpeg","jpg")}`,{type:p.f.type||"image/jpeg"}));
-  const text=`Jukebox photos for "${b.name}" (bar id: ${b.id}). Add these cards to the catalog.`;
-  try{
-    if(navigator.canShare?.({files})){await navigator.share({files,text});$("sendNote").textContent="Sent. Claude will add them and you'll see them after Refresh.";return}
-  }catch(e){if(e?.name==="AbortError")return}
-  try{await navigator.clipboard.writeText(text)}catch{}
-  $("sendNote").textContent="Sharing isn't supported in this browser. Attach the photos in your Claude chat; the bar name is copied.";
-};
+
+const PROMPT=`These are photos of title cards from a bar's CD jukebox. Each card lists one disc's tracks. The photo may be rotated or sideways and may hold several cards.
+For EACH card in the photo:
+- disc: the 2-digit disc number shown in the box marked "DISC NO." (first 2 digits). If it is partly covered, work it out from what is visible and from neighbouring cards' numbers in the photo, and set discSure to false. If you truly cannot tell, use null.
+- songs: every track in order: track number, song title and artist exactly as printed (fix only obvious misreads).
+- genre: exactly one of ${GENRES.join(", ")}. "Foreign" only for songs not sung in English. Funk, soul and R&B go in "Disco & Funk"; metal, punk, indie, grunge and alternative go in "Rock"; hip-hop goes in "Rap".
+- sub: for Rock use ONLY "Hard Rock" or "Soft Rock". For other genres a short subgenre such as Trap, Classic Hip-Hop, Funk, Disco, Euro Disco, Soul & R&B, Country, Folk & Singer-Songwriter, Dance Pop, Pop.
+Skip cards that are mostly cut off or unreadable.
+Reply with ONLY JSON, no prose:
+{"cards":[{"disc":"69","discSure":true,"songs":[{"track":1,"title":"Midnight Rider","artist":"Allman Brothers","genre":"Rock","sub":"Soft Rock"}]}]}`;
+function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=2000,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.85).split(",")[1])};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+function parseLoose(t){try{return JSON.parse(t)}catch{}const m=t&&t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch{}}return null}
+async function readPhoto(file){
+  const data=await shrink(file);let last="";
+  for(const model of AI_MODELS){
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":aiKey(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+      body:JSON.stringify({model,max_tokens:4000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:PROMPT}]}]})});
+    if(r.ok){const j=await r.json();return parseLoose((j.content||[]).filter(x=>x.type==="text").map(x=>x.text).join(""))}
+    last=`${r.status} ${(await r.text().catch(()=>"")).slice(0,120)}`;
+    if([401,403,429].includes(r.status))break;
+  }
+  throw new Error(last);
+}
+let queue=[],busy=false;
+function addFiles(files){
+  if(!aiKey()){$("needKey").hidden=false;openSettings();return}
+  for(const f of files){
+    const el=document.createElement("div");el.className="job";
+    const img=document.createElement("img");img.alt="";img.src=URL.createObjectURL(f);
+    const st=document.createElement("div");st.className="st";st.textContent="Waiting…";
+    const nm=document.createElement("div");nm.style.flex="1";nm.append(document.createTextNode("Photo"),document.createElement("br"),st);
+    el.append(img,nm);$("jobs").prepend(el);queue.push({f,st,bar:barId});
+  }
+  run();
+}
+async function run(){
+  if(busy)return;busy=true;
+  while(queue.length){
+    const j=queue.shift();j.st.className="st";j.st.textContent="Reading the cards…";
+    try{
+      const res=await readPhoto(j.f);
+      const got=(Array.isArray(res?.cards)?res.cards:[]).map((c,i)=>{
+        const songs=(Array.isArray(c.songs)?c.songs:[]).filter(s=>s&&s.title).map(s=>({track:pad(s.track),title:String(s.title).slice(0,200),artist:String(s.artist||"").slice(0,200),genre:String(s.genre||""),sub:String(s.sub||"").slice(0,60)}));
+        const disc=c.disc==null?"":pad(c.disc),ok=disc&&disc!=="00";
+        return {id:ok?disc:"x"+Date.now().toString(36)+i,disc:ok?disc:"",discSure:!!ok&&c.discSure!==false,songs,added:Date.now()};
+      }).filter(c=>c.songs.length);
+      if(got.length){const id=j.bar;await mutate(st=>{const b=st.bars.find(x=>x.id===id);if(!b)return;for(const c of got){b.cards=b.cards.filter(x=>x.id!==c.id);b.cards.push(c)}})}
+      const n=got.reduce((t,c)=>t+c.songs.length,0);
+      j.st.className=n?"st ok":"st bad";
+      j.st.textContent=n?`Added ${n} songs · disc ${got.map(c=>c.disc||"??").join(", ")}`:"Couldn't read any cards. Try a sharper, straighter shot.";
+    }catch(e){j.st.className="st bad";j.st.textContent="Reading failed: "+String(e.message||e).slice(0,140)}
+  }
+  busy=false;
+}
+for(const id of ["cam","roll"])$(id).addEventListener("change",e=>{const fs=[...e.target.files];e.target.value="";if(fs.length&&barId)addFiles(fs)});
+
+/* ---------- settings ---------- */
+function openSettings(){$("aikey").value=ls.get("jukebox.aikey","");syncNote();$("settings").hidden=false}
+$("openSettings").onclick=openSettings;$("openSettings2").onclick=openSettings;
+$("scancel").onclick=()=>{$("settings").hidden=true};
+$("sform").addEventListener("submit",e=>{e.preventDefault();ls.set("jukebox.aikey",$("aikey").value.trim());$("settings").hidden=true;$("needKey").hidden=!!aiKey()});
 
 /* ---------- boot ---------- */
 render();load();
