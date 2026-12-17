@@ -1,0 +1,135 @@
+{
+ "bars": [
+  {
+   "id": "my-bar",
+   "name": "My bar",
+   "cards": [
+    {
+     "disc": "69",
+     "discSure": false,
+     "songs": [
+      {
+       "track": "01",
+       "title": "Midnight Rider",
+       "artist": "Allman Brothers",
+       "genre": "Rock",
+       "sub": "Southern Rock"
+      },
+      {
+       "track": "02",
+       "title": "Knock 'em Dead, Kid",
+       "artist": "Mötley Crüe",
+       "genre": "Rock",
+       "sub": "Hard Rock & Metal"
+      },
+      {
+       "track": "03",
+       "title": "Cheri Cheri Lady",
+       "artist": "Modern Talking",
+       "genre": "Disco & Funk",
+       "sub": "Euro Disco"
+      },
+      {
+       "track": "04",
+       "title": "Lover I Don't Have to Love",
+       "artist": "Bright Eyes",
+       "genre": "Rock",
+       "sub": "Indie & Alternative"
+      },
+      {
+       "track": "05",
+       "title": "A Little Death to Laugh",
+       "artist": "Cold Cave",
+       "genre": "Rock",
+       "sub": "Post-Punk & Darkwave"
+      },
+      {
+       "track": "06",
+       "title": "Just a Gigolo",
+       "artist": "David Lee Roth",
+       "genre": "Rock",
+       "sub": "Hard Rock & Metal"
+      },
+      {
+       "track": "07",
+       "title": "Laid, Paid, and Strange",
+       "artist": "Natural Child",
+       "genre": "Rock",
+       "sub": "Garage & Psych"
+      },
+      {
+       "track": "08",
+       "title": "Mask Off",
+       "artist": "Future",
+       "genre": "Rap",
+       "sub": "Trap"
+      },
+      {
+       "track": "09",
+       "title": "Candy",
+       "artist": "Cameo",
+       "genre": "Disco & Funk",
+       "sub": "Funk"
+      },
+      {
+       "track": "10",
+       "title": "Never Been to Spain",
+       "artist": "Three Dog Night",
+       "genre": "Rock",
+       "sub": "Classic Rock"
+      },
+      {
+       "track": "11",
+       "title": "Cleveland Metal",
+       "artist": "Midnight",
+       "genre": "Rock",
+       "sub": "Hard Rock & Metal"
+      },
+      {
+       "track": "12",
+       "title": "Are You READY!?",
+       "artist": "Creed",
+       "genre": "Rock",
+       "sub": "Hard Rock & Metal"
+      },
+      {
+       "track": "13",
+       "title": "Columbine",
+       "artist": "Townes Van Zandt",
+       "genre": "Country & Folk",
+       "sub": "Folk & Singer-Songwriter"
+      },
+      {
+       "track": "14",
+       "title": "Long Cool Woman",
+       "artist": "The Hollies",
+       "genre": "Rock",
+       "sub": "Classic Rock"
+      },
+      {
+       "track": "15",
+       "title": "Ice Castles",
+       "artist": "Ween",
+       "genre": "Rock",
+       "sub": "Indie & Alternative"
+      },
+      {
+       "track": "16",
+       "title": "Hard in Da Paint",
+       "artist": "Waka Flocka Flame",
+       "genre": "Rap",
+       "sub": "Trap"
+      },
+      {
+       "track": "17",
+       "title": "Motor Spirit",
+       "artist": "King Gizzard & The Lizard Wizard",
+       "genre": "Rock",
+       "sub": "Garage & Psych"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

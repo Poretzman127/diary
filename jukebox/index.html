@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jukebox</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="theme-color" content="#d7263d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Jukebox">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="claude:search" content="A catalog of every song in a bar jukebox, with each song's four-digit selection code, kept separately for each bar. Pick a bar from a dropdown, create new bars, and add jukebox card photos from the camera or photo library; the songs are read and sorted into collapsible genres, subgenres and bands. Retro jukebox title-strip look in cherry red and white.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a0a0e);--ink:light-dark(#1d0d12,#f6eef0);--soft:light-dark(#6b5a5f,#b9a6ab);--red:#d7263d;--teal:light-dark(#0f7c80,#4cc4c8);--line:light-dark(#eadfe2,#3a2228);--card:light-dark(#fbf6f7,#241016)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Righteous,system-ui,sans-serif;font-weight:400;margin:0;line-height:1.05}
+main{max-width:860px;margin:0 auto;padding:0 16px 60px}
+button,input,select{font:inherit;font-size:16px}
+.btn{min-height:44px;padding:0 16px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.hot{background:var(--red);border-color:var(--red);color:#fff}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-top)) 16px 18px}
+header>div{max-width:860px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(34px,8vw,50px)}
+header p{margin:4px 0 0;opacity:.9}
+#bar{min-height:46px;max-width:100%;padding:0 12px;border-radius:10px;border:2px solid #fff;background:#fff;color:#1d0d12;font-weight:600}
+</style>
+<header><div>
+<div><h1>Jukebox catalog</h1><p>Disc number first, then the track.</p></div>
+<label><span style="display:block;font-size:13px;opacity:.9">Bar</span><select id="bar" aria-label="Choose bar"><option>Loading…</option></select></label>
+</div></header>
+
+<main>
+<p id="status" style="color:var(--soft);margin:12px 0 0"></p>
+
+<section id="catalog">
+<style>
+.tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:600px){.tools{position:static}.tools .btn{min-height:40px;padding:0 12px;font-size:15px}}
+#q{flex:1 1 200px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#stats{color:var(--soft);font-size:14px;margin:12px 0 4px}
+details{border-radius:12px}
+summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:10px;min-height:44px}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸";color:var(--red);transition:transform .15s;flex:none}
+details[open]>summary::before{transform:rotate(90deg)}
+.g{border-bottom:2px solid var(--line);padding:6px 0}
+.g>summary h2{font-size:clamp(26px,6vw,34px);flex:1}
+.n{font-size:13px;color:var(--soft);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 10px;flex:none}
+.s{margin:4px 0 10px 18px;background:var(--card);padding:2px 12px 8px}
+.s>summary h3{font-size:19px;color:var(--teal);flex:1}
+.band{margin:8px 0 0 4px}
+.band b{display:block;font-weight:600;margin-bottom:2px}
+.song{display:flex;gap:12px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--line)}
+.code{font-family:Righteous,system-ui,sans-serif;font-size:18px;color:#fff;background:var(--red);border:2px solid var(--red);border-radius:6px;padding:0 8px;flex:none;letter-spacing:.04em}
+.code.maybe{background:transparent;color:var(--red);border-style:dashed}
+.empty{color:var(--soft);margin:0 0 8px 28px;font-size:14px}
+.note{color:var(--soft);font-size:13px;margin-top:24px}
+mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
+.song{align-items:center}
+.song .t{flex:1}
+.star{flex:none;width:44px;height:40px;border:0;background:none;color:var(--soft);font-size:24px;cursor:pointer;border-radius:8px;line-height:1}
+.star[aria-pressed=true]{color:#f2b705}
+.star:focus-visible{outline:2px solid var(--red)}
+.fav{border:2px solid #f2b705;border-radius:12px;padding:4px 12px 10px;margin:12px 0}
+.fav>summary h2{font-size:26px;flex:1}
+.fav .by{color:var(--soft);font-size:14px}
+.song.isdup{background:repeating-linear-gradient(135deg,transparent 0 8px,light-dark(#e3f4f4,#0f3436) 8px 16px)}
+.dup{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--teal);border-radius:99px;padding:1px 8px;margin-left:4px;vertical-align:1px}
+.chk{background:var(--card);border-radius:12px;padding:4px 12px;margin:12px 0}
+.chk>summary{font-weight:600}
+.chk p{margin:6px 0 10px;font-size:15px}
+.chk b{color:var(--red)}
+</style>
+<div class="tools">
+<input id="q" type="search" placeholder="Search a band or song" aria-label="Search a band or song">
+<button class="btn hot" id="addPhotos">Add photos</button>
+<button class="btn" id="export">Export list</button>
+<button class="btn" id="refresh">Refresh</button>
+<button class="btn" id="openAll">Open all</button><button class="btn" id="closeAll">Close all</button>
+</div>
+<p id="stats"></p>
+<div id="check"></div>
+<div id="favs"></div>
+<div id="list"></div>
+<p class="note">A dashed code means the disc number was partly hidden and was worked out from the photo. A striped teal row is a song that's on more than one card; its tag lists the other codes. Double-check those at the box, and fix them under Add photos → Cards.</p>
+</section>
+
+<section id="upload" hidden>
+<style>
+#upload h2{font-size:clamp(28px,7vw,40px);margin:22px 0 6px}
+.pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin:18px 0}
+.pick label{min-height:120px;border:3px dashed var(--red);border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;background:var(--card);text-align:center;padding:12px}
+.pick label b{font-family:Righteous,system-ui,sans-serif;font-weight:400;font-size:24px;color:var(--red)}
+.pick input{position:absolute;opacity:0;width:1px;height:1px}
+.pick label:focus-within{outline:2px solid var(--red);outline-offset:2px}
+#thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin:12px 0}
+#thumbs div{position:relative}
+#thumbs img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:block}
+#thumbs button{position:absolute;top:4px;right:4px;width:32px;height:32px;border-radius:99px;border:0;background:rgb(0 0 0/.65);color:#fff;font-size:18px;cursor:pointer}
+#sendRow{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+</style>
+<button class="btn" id="back">← Back to catalog</button>
+<h2 id="upTitle">Add photos</h2>
+<p style="margin:0;color:var(--soft)">Shoot the cards straight on with no glare. Then tap <b>Send to Claude</b> and drop them in your jukebox chat. The songs show up here once Claude updates the catalog — refresh to see them.</p>
+<div class="pick">
+<label><b>Take photo</b><span>Use the camera now</span><input id="cam" type="file" accept="image/*" capture="environment"></label>
+<label><b>Choose from photos</b><span>Pick one or many from your camera roll</span><input id="roll" type="file" accept="image/*" multiple></label>
+</div>
+<div id="thumbs"></div>
+<div id="sendRow" hidden><button class="btn hot" id="send">Send to Claude</button><button class="btn" id="clear">Clear</button><span id="sendNote" style="color:var(--soft);font-size:14px"></span></div>
+</section>
+</main>
+
+<style>
+#modal{position:fixed;inset:0;background:rgb(0 0 0/.55);display:flex;align-items:center;justify-content:center;padding:16px;z-index:20}
+#modal form{background:var(--bg);border-radius:16px;padding:22px;width:min(420px,100%);display:grid;gap:14px}
+#modal h2{font-size:28px}
+#bname{min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+#modal .row{display:flex;gap:10px;justify-content:flex-end}
+</style>
+<div id="modal" hidden><form id="mform"><h2 id="mTitle">New bar</h2>
+<input id="bname" maxlength="60" placeholder="Bar name" aria-label="Bar name" autocomplete="off">
+<div class="row"><button type="button" class="btn" id="mcancel">Cancel</button><button class="btn hot" id="mok">Create</button></div></form></div>
+
+<script src="app.js"></script>
+</body>
+</html>
