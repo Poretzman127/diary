@@ -117,7 +117,8 @@ function render(){
       inner=Object.keys(subs).sort().map(s=>`<details class="s"${term?" open":""}><summary><h3>${esc(s)}</h3><span class="n">${subs[s].length}</span></summary>${bandsHtml(subs[s])}</details>`).join("");
     }else inner=gr.length?`<div style="margin:0 0 10px 18px">${bandsHtml(gr)}</div>`:"";
     return `<details class="g"${term?" open":""}><summary><h2>${esc(g)}</h2><span class="n">${gr.length}</span></summary>${inner||'<p class="empty">Nothing yet</p>'}</details>`;
-  }).join("")||'<p class="empty">No matches.</p>';
+  }).join("");
+  if(term&&!rows.length)$("list").innerHTML='<p class="empty">No matches.</p>';
 }
 $("q").addEventListener("input",render);
 $("openAll").onclick=()=>$("list").querySelectorAll("details").forEach(d=>d.open=true);
