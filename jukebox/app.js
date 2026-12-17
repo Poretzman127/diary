@@ -104,7 +104,10 @@ function render(){
   if(!all.length){$("list").innerHTML=b?`<p class="empty" style="margin:16px 0">No songs yet for ${esc(b.name)}. Tap <b>Add photos</b>, shoot the cards, and send them to Claude.</p>`:'<p class="empty" style="margin:16px 0">Pick a bar or create one.</p>';return}
   const byG=group(rows,"genre");
   const gList=[...GENRES,...Object.keys(byG).filter(g=>!GENRES.includes(g)).sort()];
-  $("list").innerHTML=gList.filter(g=>!term||byG[g]).map(g=>{
+  const titleKey=t=>String(t).replace(/^(the|a|an)\s+/i,"").toLowerCase();
+  const az=[...rows].sort((x,y)=>titleKey(x.title).localeCompare(titleKey(y.title))||cmp(x.code,y.code));
+  const fullList=`<details class="g"${term?" open":""}><summary><h2>Full list A–Z</h2><span class="n">${az.length}</span></summary><div style="margin:0 0 10px 18px">${az.map(r=>row(r,term,true)).join("")}</div></details>`;
+  $("list").innerHTML=fullList+gList.filter(g=>!term||byG[g]).map(g=>{
     const gr=byG[g]||[];
     const bandsHtml=list=>{const bands=group(list,"artist");return Object.keys(bands).sort((a,b)=>sortKey(a).localeCompare(sortKey(b))).map(bn=>`<div class="band"><b>${hl(bn,term)}</b>`+
         bands[bn].sort((x,y)=>cmp(x.code,y.code)).map(r=>row(r,term)).join("")+`</div>`).join("")};
