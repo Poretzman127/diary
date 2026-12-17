@@ -38,7 +38,7 @@ header p{margin:4px 0 0;opacity:.9}
 #bar{min-height:46px;max-width:100%;padding:0 12px;border-radius:10px;border:2px solid #fff;background:#fff;color:#1d0d12;font-weight:600}
 </style>
 <header><div>
-<div><h1>Jukebox catalog</h1><p>Disc number first, then the track.</p></div>
+<div><h1>Jukebox catalog</h1><p>Find a song, punch in its code.</p></div>
 <label><span style="display:block;font-size:13px;opacity:.9">Bar</span><select id="bar" aria-label="Choose bar"><option>Loading…</option></select></label>
 </div></header>
 
@@ -117,7 +117,7 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 </style>
 <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="back">← Back to catalog</button><button class="btn" id="openSettings2">⚙ Settings</button></div>
 <h2 id="upTitle">Add photos</h2>
-<p style="margin:0;color:var(--soft)">Shoot the cards straight on with no glare. One card or a whole slide of four per photo both work. Each photo is read and sorted automatically.</p>
+<p style="margin:0;color:var(--soft)">Shoot the cards straight on with no glare. Any jukebox works — CD cards or 45 title strips, a few per photo. Each photo is read and sorted automatically.</p>
 <p id="needKey" hidden style="color:var(--red)">Paste your Anthropic API key in ⚙ Settings to read photos.</p>
 <div class="pick">
 <label><b>Take photo</b><span>Use the camera now</span><input id="cam" type="file" accept="image/*" capture="environment"></label>
@@ -146,6 +146,6 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <label style="display:grid;gap:6px"><span>Anthropic API key <span style="color:var(--soft);font-size:14px">(for reading photos; saved on this device)</span></span><input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…" style="min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
 <p id="syncInfo" style="margin:0;color:var(--soft);font-size:14px"></p>
 <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" id="scancel">Close</button><button class="btn hot">Save</button></div></form></div>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
