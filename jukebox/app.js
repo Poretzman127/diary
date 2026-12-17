@@ -105,13 +105,14 @@ function render(){
   const byG=group(rows,"genre");
   const gList=[...GENRES,...Object.keys(byG).filter(g=>!GENRES.includes(g)).sort()];
   $("list").innerHTML=gList.filter(g=>!term||byG[g]).map(g=>{
-    const gr=byG[g]||[],subs=group(gr,"sub");
-    const inner=Object.keys(subs).sort().map(s=>{
-      const bands=group(subs[s],"artist");
-      return `<details class="s"${term?" open":""}><summary><h3>${esc(s)}</h3><span class="n">${subs[s].length}</span></summary>`+
-      Object.keys(bands).sort((a,b)=>sortKey(a).localeCompare(sortKey(b))).map(bn=>`<div class="band"><b>${hl(bn,term)}</b>`+
-        bands[bn].sort((x,y)=>cmp(x.code,y.code)).map(r=>row(r,term)).join("")+`</div>`).join("")+`</details>`;
-    }).join("");
+    const gr=byG[g]||[];
+    const bandsHtml=list=>{const bands=group(list,"artist");return Object.keys(bands).sort((a,b)=>sortKey(a).localeCompare(sortKey(b))).map(bn=>`<div class="band"><b>${hl(bn,term)}</b>`+
+        bands[bn].sort((x,y)=>cmp(x.code,y.code)).map(r=>row(r,term)).join("")+`</div>`).join("")};
+    let inner;
+    if(g==="Rock"){
+      const subs=group(gr.map(r=>({...r,sub:/hard/i.test(r.sub)?"Hard Rock":"Soft Rock"})),"sub");
+      inner=Object.keys(subs).sort().map(s=>`<details class="s"${term?" open":""}><summary><h3>${esc(s)}</h3><span class="n">${subs[s].length}</span></summary>${bandsHtml(subs[s])}</details>`).join("");
+    }else inner=gr.length?`<div style="margin:0 0 10px 18px">${bandsHtml(gr)}</div>`:"";
     return `<details class="g"${term?" open":""}><summary><h2>${esc(g)}</h2><span class="n">${gr.length}</span></summary>${inner||'<p class="empty">Nothing yet</p>'}</details>`;
   }).join("")||'<p class="empty">No matches.</p>';
 }
@@ -132,11 +133,11 @@ function exportText(){
   const byG=group(all,"genre");
   for(const g of [...GENRES,...Object.keys(byG).filter(g=>!GENRES.includes(g))]){
     if(!byG[g])continue;L.push(g.toUpperCase());
-    const subs=group(byG[g],"sub");
-    for(const s of Object.keys(subs).sort()){L.push("  "+s);
+    const rock=g==="Rock",subs=rock?group(byG[g].map(r=>({...r,sub:/hard/i.test(r.sub)?"Hard Rock":"Soft Rock"})),"sub"):{"":byG[g]};
+    for(const s of Object.keys(subs).sort()){if(rock)L.push("  "+s);const ind=rock?"    ":"  ";
       const bands=group(subs[s],"artist");
-      for(const a of Object.keys(bands).sort((x,y)=>sortKey(x).localeCompare(sortKey(y)))){L.push("    "+a);
-        for(const r of bands[a].sort((x,y)=>cmp(x.code,y.code)))L.push(`      ${r.code}  ${r.title}${fs.has(r.key)?"  ★":""}${r.sure?"":"  (disc not certain)"}`)}}
+      for(const a of Object.keys(bands).sort((x,y)=>sortKey(x).localeCompare(sortKey(y)))){L.push(ind+a);
+        for(const r of bands[a].sort((x,y)=>cmp(x.code,y.code)))L.push(`${ind}  ${r.code}  ${r.title}${fs.has(r.key)?"  ★":""}${r.sure?"":"  (code not certain)"}`)}}
     L.push("")}
   return L.join("\n");
 }
@@ -218,7 +219,7 @@ Common layouts:
 If a code is partly hidden, infer it from the sequence and set codeSure false. Skip strips or cards that are cut off at the photo's edge or unreadable. The photo may be rotated.
 For every song also give:
 - genre: exactly one of ${GENRES.join(", ")}. "Foreign" only for songs not sung in English. Funk, soul, R&B and instrumental R&B go in "Disco & Funk"; metal, punk, surf, rockabilly, garage, indie, grunge and alternative go in "Rock"; hip-hop goes in "Rap"; country and folk go in "Country & Folk".
-- sub: for Rock use ONLY "Hard Rock" or "Soft Rock". Otherwise a short subgenre such as Trap, Classic Hip-Hop, Funk, Soul & R&B, Disco, Euro Disco, Country, Outlaw Country, Folk & Singer-Songwriter, Dance Pop, Oldies Pop, Calypso.
+- sub: for Rock songs ONLY, either "Hard Rock" or "Soft Rock". For every other genre use "".
 Reply with ONLY JSON, no prose, like:
 {"cards":[{"kind":"cd","disc":"69","discSure":true,"songs":[{"code":"6901","codeSure":true,"track":1,"title":"Midnight Rider","artist":"Allman Brothers","genre":"Rock","sub":"Soft Rock"}]},{"kind":"strip","songs":[{"code":"S1","codeSure":true,"title":"Stop the War Now","artist":"Edwin Starr","genre":"Disco & Funk","sub":"Soul & R&B"},{"code":"S2","codeSure":true,"title":"War","artist":"Edwin Starr","genre":"Disco & Funk","sub":"Soul & R&B"}]}]}`;
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=2000,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.85).split(",")[1])};img.onerror=rej;img.src=URL.createObjectURL(file)})}
