@@ -282,5 +282,6 @@ $("sform").addEventListener("submit",e=>{e.preventDefault();ls.set("jukebox.aike
 
 /* ---------- boot ---------- */
 render();load();
-if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js",{updateViaCache:"none"}).then(r=>r.update()).catch(()=>{}));
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
 }
