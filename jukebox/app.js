@@ -220,26 +220,45 @@ Common layouts:
 - CD title cards: a 2-digit disc number in a box marked "DISC NO." plus numbered tracks. kind "cd"; code = disc + 2-digit track (disc 69 track 1 → "6901"). If the disc number is partly covered, work it out from what is visible and from neighbouring cards' numbers, and set discSure false.
 - 45 rpm title strips: each strip has the top song (A side), the artist in a band across the middle, and the bottom song (B side). The selection codes are printed on a rail beside the strips, usually letter+digit in pairs (e.g. S1 for the top song, S2 for the bottom). A rail showing two letters side by side (e.g. "P1 | S1") gives the left letter to the strips on its left and the right letter to the strips on its right. kind "strip": one card per strip, with its two songs, both by the middle artist.
 - Anything else: use the code exactly as printed.
-If a code is partly hidden, infer it from the sequence and set codeSure false. Skip strips or cards that are cut off at the photo's edge or unreadable. The photo may be rotated.
+If a code is partly hidden, infer it from the sequence and set codeSure false. Read every strip or card whose song titles you can read, even near the photo's edges; skip only the ones whose titles are cut off or unreadable. The photo may be rotated.
 For every song also give:
 - genre: exactly one of ${GENRES.join(", ")}. "Foreign" only for songs not sung in English. Funk, soul, R&B and instrumental R&B go in "Disco & Funk"; metal, punk, surf, rockabilly, garage, indie, grunge and alternative go in "Rock"; hip-hop goes in "Rap"; country and folk go in "Country & Folk".
 - sub: for Rock songs ONLY, either "Hard Rock" or "Soft Rock". For every other genre use "".
-Reply with ONLY JSON, no prose, like:
+Reply with ONLY compact JSON on one line (no spaces or line breaks between fields), no prose, like:
 {"cards":[{"kind":"cd","disc":"69","discSure":true,"songs":[{"code":"6901","codeSure":true,"track":1,"title":"Midnight Rider","artist":"Allman Brothers","genre":"Rock","sub":"Soft Rock"}]},{"kind":"strip","songs":[{"code":"S1","codeSure":true,"title":"Stop the War Now","artist":"Edwin Starr","genre":"Disco & Funk","sub":"Soul & R&B"},{"code":"S2","codeSure":true,"title":"War","artist":"Edwin Starr","genre":"Disco & Funk","sub":"Soul & R&B"}]}]}`;
 function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=2000,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.85).split(",")[1])};img.onerror=rej;img.src=URL.createObjectURL(file)})}
 function parseLoose(t){try{return JSON.parse(t)}catch{}const m=t&&t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch{}}return null}
 async function readPhoto(file){
   const data=await shrink(file);let last="";
   for(const model of AI_MODELS){
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":aiKey(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-      body:JSON.stringify({model,max_tokens:4000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:PROMPT}]}]})});
-    if(r.ok){const j=await r.json();return parseLoose((j.content||[]).filter(x=>x.type==="text").map(x=>x.text).join(""))}
+    let r;
+    for(let attempt=0;;attempt++){
+      try{
+        r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":aiKey(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
+          body:JSON.stringify({model,max_tokens:16000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:PROMPT}]}]})});
+        break;
+      }catch(e){                                   // "Load failed" = the connection dropped
+        if(attempt>=1)throw new Error("the connection dropped. Keep the app open with the screen on, then tap Retry.");
+        await new Promise(r=>setTimeout(r,2500));
+      }
+    }
+    if(r.ok){
+      const j=await r.json(),txt=(j.content||[]).filter(x=>x.type==="text").map(x=>x.text).join("");
+      const parsed=parseLoose(txt);
+      if(!parsed)throw new Error(j.stop_reason==="max_tokens"?"too many songs in one shot. Take two closer photos instead.":"the answer came back garbled. Tap Retry.");
+      return parsed;
+    }
     last=`${r.status} ${(await r.text().catch(()=>"")).slice(0,120)}`;
     if([401,403,429].includes(r.status))break;
   }
   throw new Error(last);
 }
 let queue=[],busy=false;
+function addRetry(j){
+  const b=document.createElement("button");b.className="btn";b.textContent="Retry";b.style.marginTop="6px";
+  b.onclick=()=>{b.remove();j.st.className="st";j.st.textContent="Waiting…";queue.push(j);run()};
+  j.st.after(b);
+}
 function addFiles(files){
   if(!aiKey()){$("needKey").hidden=false;openSettings();return}
   for(const f of files){
@@ -271,8 +290,9 @@ async function run(){
       if(got.length){const id=j.bar;await mutate(st=>{const b=st.bars.find(x=>x.id===id);if(!b)return;for(const c of got){b.cards=b.cards.filter(x=>x.id!==c.id);b.cards.push(c)}})}
       const n=got.reduce((t,c)=>t+c.songs.length,0);
       j.st.className=n?"st ok":"st bad";
+      if(!n)addRetry(j);
       j.st.textContent=n?`Added ${n} songs · ${got.map(c=>c.kind==="strip"?c.songs.map(s=>s.code).join("/"):"disc "+(c.disc||"??")).join(", ")}`:"Couldn't read any cards. Try a sharper, straighter shot.";
-    }catch(e){j.st.className="st bad";j.st.textContent="Reading failed: "+String(e.message||e).slice(0,140)}
+    }catch(e){j.st.className="st bad";j.st.textContent="Reading failed: "+String(e.message||e).slice(0,160);addRetry(j)}
   }
   busy=false;
 }
