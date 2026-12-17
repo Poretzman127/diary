@@ -72,12 +72,12 @@ function syncNote(){
 function songs(){
   const out=[],b=curBar();
   for(const d of b?.cards||[])
-    for(const s of d.songs||[])out.push({key:(String(s.title)+"|"+String(s.artist||"")).toLowerCase().replace(/\s+/g," ").trim(),code:s.code?String(s.code).toUpperCase().slice(0,12):d.disc?pad(d.disc)+pad(s.track):"??"+pad(s.track),sure:s.code?s.codeSure!==false:!!d.disc&&d.discSure!==false,title:String(s.title??""),artist:String(s.artist||"Unknown"),genre:GENRES.includes(s.genre)?s.genre:String(s.genre||"Other"),sub:String(s.sub||"Other")});
+    for(const s of d.songs||[])out.push({key:(String(s.title)+"|"+String(s.artist||"")).toLowerCase().replace(/\s+/g," ").trim(),code:s.code?String(s.code).toUpperCase().slice(0,12):d.disc?pad(d.disc)+pad(s.track):"??"+pad(s.track),sure:s.code?s.codeSure!==false:!!d.disc&&d.discSure!==false,title:String(s.title??""),guess:s.titleSure===false,artist:String(s.artist||"Unknown"),genre:GENRES.includes(s.genre)?s.genre:String(s.genre||"Other"),sub:String(s.sub||"Other")});
   return out;
 }
 const hl=(t,term)=>{t=String(t??"");const e=esc(t);if(!term)return e;const i=t.toLowerCase().indexOf(term);if(i<0)return e;return esc(t.slice(0,i))+"<mark>"+esc(t.slice(i,i+term.length))+"</mark>"+esc(t.slice(i+term.length))};
 let dupMap={};
-const row=(r,term,by)=>{const on=favSet().has(r.key),d=dupMap[r.key];const others=d?d.filter(c=>c!==r.code):[];const tag=d&&d.length>1?` <span class="dup">${d.length}× · also ${esc(others.join(", "))}</span>`:"";return `<div class="song${tag?" isdup":""}"><span class="code${r.sure?"":" maybe"}" title="${r.sure?"":"Disc number worked out, not fully visible"}">${esc(r.code)}</span><span class="t">${hl(r.title,term)}${by?` <span class="by">· ${esc(r.artist)}</span>`:""}${tag}</span><button class="star" data-k="${esc(r.key)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favorites">${on?"★":"☆"}</button></div>`};
+const row=(r,term,by)=>{const on=favSet().has(r.key),d=dupMap[r.key];const others=d?d.filter(c=>c!==r.code):[];const tag=d&&d.length>1?` <span class="dup">${d.length}× · also ${esc(others.join(", "))}</span>`:"";return `<div class="song${tag?" isdup":""}"><span class="code${r.sure?"":" maybe"}" title="${r.sure?"":"Disc number worked out, not fully visible"}">${esc(r.code)}</span><span class="t">${hl(r.title,term)}${r.guess?` <span class="by" title="Title was hard to read; check it at the box">(?)</span>`:""}${by?` <span class="by">· ${esc(r.artist)}</span>`:""}${tag}</span><button class="star" data-k="${esc(r.key)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favorites">${on?"★":"☆"}</button></div>`};
 function gaps(nums){const out=[];for(let i=0;i<nums.length-1;i++){const a=nums[i]+1,b=nums[i+1]-1;if(b>=a)out.push(a===b?pad(a):pad(a)+"–"+pad(b))}return out}
 function renderExtras(all,term){
   const fs=favSet(),favs=all.filter(r=>fs.has(r.key)).sort((a,b)=>cmp(a.code,b.code));
@@ -220,22 +220,52 @@ Common layouts:
 - CD title cards: a 2-digit disc number in a box marked "DISC NO." plus numbered tracks. kind "cd"; code = disc + 2-digit track (disc 69 track 1 → "6901"). If the disc number is partly covered, work it out from what is visible and from neighbouring cards' numbers, and set discSure false.
 - 45 rpm title strips: each strip has the top song (A side), the artist in a band across the middle, and the bottom song (B side). The selection codes are printed on a rail beside the strips, usually letter+digit in pairs (e.g. S1 for the top song, S2 for the bottom). A rail showing two letters side by side (e.g. "P1 | S1") gives the left letter to the strips on its left and the right letter to the strips on its right. kind "strip": one card per strip, with its two songs, both by the middle artist.
 - Anything else: use the code exactly as printed.
+Photos are often blurry, glary or taken at an angle by people in a bar. Use the zoomed images, the strip/card layout and your knowledge of real songs, artists and their A/B-side singles to work out text that is hard to read (a smudged "Bad Bad L... Br..." by Jim Croce is "Bad Bad Leroy Brown"). Give the real, correctly spelled title and artist when you recognise them. If a title is still a best guess, include it with "titleSure":false rather than dropping it.
 If a code is partly hidden, infer it from the sequence and set codeSure false. Read every strip or card whose song titles you can read, even near the photo's edges; skip only the ones whose titles are cut off or unreadable. The photo may be rotated.
 For every song also give:
 - genre: exactly one of ${GENRES.join(", ")}. "Foreign" only for songs not sung in English. Funk, soul, R&B and instrumental R&B go in "Disco & Funk"; metal, punk, surf, rockabilly, garage, indie, grunge and alternative go in "Rock"; hip-hop goes in "Rap"; country and folk go in "Country & Folk".
 - sub: for Rock songs ONLY, either "Hard Rock" or "Soft Rock". For every other genre use "".
 Reply with ONLY compact JSON on one line (no spaces or line breaks between fields), no prose, like:
 {"cards":[{"kind":"cd","disc":"69","discSure":true,"songs":[{"code":"6901","codeSure":true,"track":1,"title":"Midnight Rider","artist":"Allman Brothers","genre":"Rock","sub":"Soft Rock"}]},{"kind":"strip","songs":[{"code":"S1","codeSure":true,"title":"Stop the War Now","artist":"Edwin Starr","genre":"Disco & Funk","sub":"Soul & R&B"},{"code":"S2","codeSure":true,"title":"War","artist":"Edwin Starr","genre":"Disco & Funk","sub":"Soul & R&B"}]}]}`;
-function shrink(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>{const m=2000,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement("canvas");c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(img.src);res(c.toDataURL("image/jpeg",.85).split(",")[1])};img.onerror=rej;img.src=URL.createObjectURL(file)})}
+// Blurry bar photos: boost contrast, sharpen, and send zoomed quarters so small text keeps its detail.
+function loadImg(file){return new Promise((res,rej)=>{const img=new Image();img.onload=()=>res(img);img.onerror=rej;img.src=URL.createObjectURL(file)})}
+function enhance(ctx,w,h){
+  const d=ctx.getImageData(0,0,w,h),p=d.data,n=w*h;
+  let lo=255,hi=0;const hist=new Uint32Array(256);
+  for(let i=0;i<p.length;i+=4)hist[(p[i]*77+p[i+1]*150+p[i+2]*29)>>8]++;
+  let c=0;for(let v=0;v<256;v++){c+=hist[v];if(c>n*.01){lo=v;break}}
+  c=0;for(let v=255;v>=0;v--){c+=hist[v];if(c>n*.01){hi=v;break}}
+  const k=hi>lo?255/(hi-lo):1,src=new Uint8ClampedArray(p.length);
+  for(let i=0;i<p.length;i+=4)for(let ch=0;ch<3;ch++)src[i+ch]=(p[i+ch]-lo)*k;
+  const s=.8;                                        // unsharp mask, 3x3
+  for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){const i=(y*w+x)*4;
+    for(let ch=0;ch<3;ch++){const v=src[i+ch],blur=(src[i+ch-4]+src[i+ch+4]+src[i+ch-w*4]+src[i+ch+w*4]+v*4)/8;p[i+ch]=v+(v-blur)*s*2}}
+  ctx.putImageData(d,0,0);
+}
+function crop(img,sx,sy,sw,sh,max){
+  const k=Math.min(1,max/Math.max(sw,sh)),c=document.createElement("canvas");
+  c.width=Math.round(sw*k);c.height=Math.round(sh*k);const ctx=c.getContext("2d",{willReadFrequently:true});
+  ctx.drawImage(img,sx,sy,sw,sh,0,0,c.width,c.height);enhance(ctx,c.width,c.height);
+  return c.toDataURL("image/jpeg",.9).split(",")[1];
+}
+async function prepare(file){
+  const img=await loadImg(file),W=img.width,H=img.height,o=.12;
+  const out=[crop(img,0,0,W,H,1568)];
+  if(Math.max(W,H)>1800)for(const [fx,fy] of [[0,0],[1,0],[0,1],[1,1]]){
+    const w=W*(.5+o),h=H*(.5+o);out.push(crop(img,fx?W-w:0,fy?H-h:0,w,h,1568));
+  }
+  URL.revokeObjectURL(img.src);return out;
+}
 function parseLoose(t){try{return JSON.parse(t)}catch{}const m=t&&t.match(/\{[\s\S]*\}/);if(m){try{return JSON.parse(m[0])}catch{}}return null}
-async function readPhoto(file){
-  const data=await shrink(file);let last="";
-  for(const model of AI_MODELS){
+async function readPhoto(file,strong){
+  const imgs=await prepare(file);let last="";
+  const note=imgs.length>1?`Image 1 is the whole photo; images 2-${imgs.length} are zoomed-in, overlapping quarters of it (top-left, top-right, bottom-left, bottom-right) for detail. List each strip or card only once.\n\n`:"";
+  for(const model of strong?["claude-opus-5-5",...AI_MODELS]:AI_MODELS){
     let r;
     for(let attempt=0;;attempt++){
       try{
         r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":aiKey(),"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},
-          body:JSON.stringify({model,max_tokens:16000,messages:[{role:"user",content:[{type:"image",source:{type:"base64",media_type:"image/jpeg",data}},{type:"text",text:PROMPT}]}]})});
+          body:JSON.stringify({model,max_tokens:16000,messages:[{role:"user",content:[...imgs.map(data=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data}})),{type:"text",text:note+PROMPT}]}]})});
         break;
       }catch(e){                                   // "Load failed" = the connection dropped
         if(attempt>=1)throw new Error("the connection dropped. Keep the app open with the screen on, then tap Retry.");
@@ -283,14 +313,14 @@ async function run(){
   while(queue.length){
     const j=queue.shift();j.st.className="st";j.st.textContent="Reading the cards…";
     try{
-      const res=await readPhoto(j.f);
+      const res=await readPhoto(j.f,j.tries>0);j.tries=(j.tries||0)+1;
       const got=(Array.isArray(res?.cards)?res.cards:[]).map((c,i)=>{
         const strip=c.kind==="strip"||(!c.disc&&(c.songs||[]).some(s=>s&&/[a-z]/i.test(String(s.code||""))));
         const disc=strip||c.disc==null?"":pad(c.disc),ok=disc&&disc!=="00";
         const songs=(Array.isArray(c.songs)?c.songs:[]).filter(s=>s&&s.title).map(s=>{
           let code=String(s.code||"").toUpperCase().replace(/\s+/g,"").slice(0,12);
           if(!strip&&ok&&s.track!=null)code=disc+pad(s.track);
-          return {code,codeSure:strip?s.codeSure!==false:(!!ok&&c.discSure!==false&&s.codeSure!==false),...(strip?{}:{track:pad(s.track)}),title:String(s.title).slice(0,200),artist:String(s.artist||"").slice(0,200),genre:String(s.genre||""),sub:String(s.sub||"").slice(0,60)};
+          return {code,codeSure:strip?s.codeSure!==false:(!!ok&&c.discSure!==false&&s.codeSure!==false),...(strip?{}:{track:pad(s.track)}),title:String(s.title).slice(0,200),artist:String(s.artist||"").slice(0,200),genre:String(s.genre||""),sub:String(s.sub||"").slice(0,60),...(s.titleSure===false?{titleSure:false}:{})};
         }).filter(s=>s.code);
         const id=strip?"s-"+songs.map(s=>s.code).join("-"):ok?disc:"x"+Date.now().toString(36)+i;
         return strip?{id,kind:"strip",songs,added:Date.now()}:{id,kind:"cd",disc:ok?disc:"",discSure:!!ok&&c.discSure!==false,songs,added:Date.now()};
