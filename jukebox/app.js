@@ -254,10 +254,18 @@ async function readPhoto(file){
   throw new Error(last);
 }
 let queue=[],busy=false;
+let failed=[];
+function retryAllBtn(){
+  let b=$("retryAll");
+  if(!b){b=document.createElement("button");b.id="retryAll";b.className="btn hot";b.style.margin="8px 0";$("jobs").before(b);
+    b.onclick=()=>{const list=failed.splice(0);for(const j of list){j.rb?.remove();j.st.className="st";j.st.textContent="Waiting…";queue.push(j)}retryAllBtn();run()}}
+  b.textContent=`Retry all failed (${failed.length})`;b.hidden=failed.length<2;
+}
 function addRetry(j){
+  j.rb?.remove();
   const b=document.createElement("button");b.className="btn";b.textContent="Retry";b.style.marginTop="6px";
-  b.onclick=()=>{b.remove();j.st.className="st";j.st.textContent="Waiting…";queue.push(j);run()};
-  j.st.after(b);
+  b.onclick=()=>{b.remove();failed=failed.filter(x=>x!==j);retryAllBtn();j.st.className="st";j.st.textContent="Waiting…";queue.push(j);run()};
+  j.rb=b;j.st.after(b);failed.push(j);retryAllBtn();
 }
 function addFiles(files){
   if(!aiKey()){$("needKey").hidden=false;openSettings();return}
