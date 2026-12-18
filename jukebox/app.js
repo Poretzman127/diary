@@ -31,7 +31,19 @@ async function getBin(){
 async function load(){
   status("Loading…");
   try{const r=await fetch("data.json?t="+Date.now(),{cache:"no-store"});seed=r.ok?await r.json():{bars:[]}}catch{seed=seed||{bars:[]}}
-  binId=seed?.binId||ls.get("jukebox.binId","");
+  const mine=ls.get("jukebox.binId","");
+  binId=seed?.binId||mine;
+  // A device that started its own bin before the shared one was set: fold its bars into the shared bin once.
+  if(seed?.binId&&mine&&mine!==seed.binId){
+    try{
+      const r=await fetch(`${BIN}/${mine}/latest`,{headers:{"X-Master-Key":JSONBIN_KEY,"X-Bin-Meta":"false"},cache:"no-store"});
+      if(r.ok){const old=clean(await r.json());
+        state=await getBin();
+        await mutate(st=>mergeInto(st,old));
+      }
+      ls.set("jukebox.binId",seed.binId);
+    }catch{}
+  }
   try{
     state=binId?await getBin():clean(seed);
     ls.set("jukebox.cache",state);status("");
@@ -41,6 +53,14 @@ async function load(){
   }
   if(!allBars().some(b=>b.id===barId))barId=allBars()[0]?.id||"";
   fillBars();render();renderCards();syncNote();
+}
+function mergeInto(st,old){
+  for(const ob of old.bars){
+    let b=st.bars.find(x=>x.id===ob.id);
+    if(!b){st.bars.push(ob);continue}
+    for(const c of ob.cards||[])if(!b.cards.some(x=>x.id===c.id))b.cards.push(c);
+  }
+  for(const [id,keys] of Object.entries(old.favs||{}))(st.favs??={})[id]=[...new Set([...(st.favs[id]||[]),...keys])];
 }
 // Every change: pull the latest, apply it, push it back, so two phones don't clobber each other.
 let chain=Promise.resolve();
@@ -66,7 +86,8 @@ function mutate(fn){
   return chain;
 }
 function syncNote(){
-  $("syncInfo").textContent=binId?(seed?.binId?"Synced across devices.":`Sync id: ${binId} — send this to Claude once so every device uses it.`):"Syncing starts with your first change.";
+  $("syncInfo").textContent=binId?(seed?.binId&&binId===seed.binId?"Synced across devices.":`Sync id: ${binId} — send this to Claude once so every device uses it.`):"Syncing starts with your first change.";
+  $("copySync").hidden=!binId||(seed?.binId&&binId===seed.binId);
 }
 /* ---------- catalog ---------- */
 function songs(){
@@ -335,6 +356,7 @@ for(const id of ["cam","roll"])$(id).addEventListener("change",e=>{const fs=[...
 /* ---------- settings ---------- */
 function openSettings(){$("aikey").value=ls.get("jukebox.aikey","");syncNote();$("settings").hidden=false}
 $("openSettings").onclick=openSettings;$("openSettings2").onclick=openSettings;
+$("copySync").onclick=async e=>{try{await navigator.clipboard.writeText(binId);e.target.textContent="Copied"}catch{e.target.textContent=binId}};
 $("scancel").onclick=()=>{$("settings").hidden=true};
 $("sform").addEventListener("submit",e=>{e.preventDefault();ls.set("jukebox.aikey",$("aikey").value.trim());$("settings").hidden=true;$("needKey").hidden=!!aiKey()});
 
