@@ -73,11 +73,10 @@ function songs(){
   const out=[],b=curBar();
   for(const d of b?.cards||[])
     for(const s of d.songs||[])out.push({key:(String(s.title)+"|"+String(s.artist||"")).toLowerCase().replace(/\s+/g," ").trim(),code:s.code?String(s.code).toUpperCase().slice(0,12):d.disc?pad(d.disc)+pad(s.track):"??"+pad(s.track),sure:s.code?s.codeSure!==false:!!d.disc&&d.discSure!==false,title:String(s.title??""),guess:s.titleSure===false,artist:String(s.artist||"Unknown"),genre:GENRES.includes(s.genre)?s.genre:String(s.genre||"Other"),sub:String(s.sub||"Other")});
-  return out;
+  const seen=new Set();return out.filter(r=>!seen.has(r.key)&&seen.add(r.key));   // duplicates: keep one, drop the rest
 }
 const hl=(t,term)=>{t=String(t??"");const e=esc(t);if(!term)return e;const i=t.toLowerCase().indexOf(term);if(i<0)return e;return esc(t.slice(0,i))+"<mark>"+esc(t.slice(i,i+term.length))+"</mark>"+esc(t.slice(i+term.length))};
-let dupMap={};
-const row=(r,term,by)=>{const on=favSet().has(r.key),d=dupMap[r.key];const others=d?d.filter(c=>c!==r.code):[];const tag=d&&d.length>1?` <span class="dup">${d.length}× · also ${esc(others.join(", "))}</span>`:"";return `<div class="song${tag?" isdup":""}"><span class="code${r.sure?"":" maybe"}" title="${r.sure?"":"Disc number worked out, not fully visible"}">${esc(r.code)}</span><span class="t">${hl(r.title,term)}${r.guess?` <span class="by" title="Title was hard to read; check it at the box">(?)</span>`:""}${by?` <span class="by">· ${esc(r.artist)}</span>`:""}${tag}</span><button class="star" data-k="${esc(r.key)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favorites">${on?"★":"☆"}</button></div>`};
+const row=(r,term,by)=>{const on=favSet().has(r.key);const tag="";return `<div class="song${tag?" isdup":""}"><span class="code${r.sure?"":" maybe"}" title="${r.sure?"":"Disc number worked out, not fully visible"}">${esc(r.code)}</span><span class="t">${hl(r.title,term)}${r.guess?` <span class="by" title="Title was hard to read; check it at the box">(?)</span>`:""}${by?` <span class="by">· ${esc(r.artist)}</span>`:""}${tag}</span><button class="star" data-k="${esc(r.key)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favorites">${on?"★":"☆"}</button></div>`};
 function gaps(nums){const out=[];for(let i=0;i<nums.length-1;i++){const a=nums[i]+1,b=nums[i+1]-1;if(b>=a)out.push(a===b?pad(a):pad(a)+"–"+pad(b))}return out}
 function renderExtras(all,term){
   const fs=favSet(),favs=all.filter(r=>fs.has(r.key)).sort((a,b)=>cmp(a.code,b.code));
@@ -86,18 +85,15 @@ function renderExtras(all,term){
   const cards=curBar()?.cards||[];
   const nums=[...new Set(cards.filter(c=>c.kind!=="strip"&&c.disc).map(c=>parseInt(c.disc,10)).filter(n=>n>0))].sort((a,b)=>a-b);
   const miss=gaps(nums),unsure=cards.filter(c=>c.kind!=="strip"&&(!c.disc||c.discSure===false)).map(c=>c.disc||"??");
-  const dupes=Object.values(group(all,"key")).filter(g=>g.length>1);
   const parts=[];
   if(nums.length)parts.push(`<p>Scanned discs ${pad(nums[0])}–${pad(nums.at(-1))}. ${miss.length?`Missing: <b>${miss.join(", ")}</b>`:"No gaps in between."}</p>`);
   const unsureCodes=cards.filter(c=>c.kind==="strip").flatMap(c=>(c.songs||[]).filter(s=>s.codeSure===false).map(s=>s.code));if(unsureCodes.length)parts.push(`<p>Codes that need a check: <b>${unsureCodes.map(esc).join(", ")}</b></p>`);
   if(unsure.length)parts.push(`<p>Disc number needs a check: <b>${unsure.map(esc).join(", ")}</b></p>`);
-  parts.push(dupes.length?`<p>Duplicates:</p>${dupes.map(g=>`<p style="margin:0 0 6px 10px">${esc(g[0].title)} · ${esc(g[0].artist)} — <b>${g.map(r=>esc(r.code)).join(", ")}</b></p>`).join("")}`:"<p>No duplicate songs.</p>");
-  const flags=miss.length+unsure.length+dupes.length+unsureCodes.length;
+  const flags=miss.length+unsure.length+unsureCodes.length;
   $("check").innerHTML=`<details class="chk"><summary>Checkup${flags?` · ${flags} to look at`:" · all clear"}</summary>${parts.join("")}</details>`;
 }
 function render(){
   const all=songs(),term=$("q").value.trim().toLowerCase(),b=curBar();
-  dupMap={};for(const r of all)(dupMap[r.key]??=[]).push(r.code);
   renderExtras(all,term);
   const rows=term?all.filter(r=>(r.title+" "+r.artist+" "+r.code+" "+r.sub).toLowerCase().includes(term)):all;
   $("stats").textContent=!b?"":term?`${rows.length} of ${all.length} songs match`:`${all.length} songs · ${new Set(all.map(r=>r.artist)).size} artists · ${b.cards.length} card${b.cards.length===1?"":"s"}`;

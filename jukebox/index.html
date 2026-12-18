@@ -77,8 +77,6 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 .fav{border:2px solid #f2b705;border-radius:12px;padding:4px 12px 10px;margin:12px 0}
 .fav>summary h2{font-size:26px;flex:1}
 .fav .by{color:var(--soft);font-size:14px}
-.song.isdup{background:repeating-linear-gradient(135deg,transparent 0 8px,light-dark(#e3f4f4,#0f3436) 8px 16px)}
-.dup{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--teal);border-radius:99px;padding:1px 8px;margin-left:4px;vertical-align:1px}
 .chk{background:var(--card);border-radius:12px;padding:4px 12px;margin:12px 0}
 .chk>summary{font-weight:600}
 .chk p{margin:6px 0 10px;font-size:15px}
@@ -96,7 +94,7 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <div id="check"></div>
 <div id="favs"></div>
 <div id="list"></div>
-<p class="note">A dashed code means the disc number was partly hidden and was worked out from the photo. A striped teal row is a song that's on more than one card; its tag lists the other codes. Double-check those at the box, and fix them under Add photos → Cards.</p>
+<p class="note">A dashed code means the disc number was partly hidden and was worked out from the photo. Double-check those at the box, and fix them under Add photos → Cards.</p>
 </section>
 
 <section id="upload" hidden>
@@ -146,6 +144,6 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <label style="display:grid;gap:6px"><span>Anthropic API key <span style="color:var(--soft);font-size:14px">(for reading photos; saved on this device)</span></span><input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…" style="min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
 <p id="syncInfo" style="margin:0;color:var(--soft);font-size:14px"></p>
 <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" id="scancel">Close</button><button class="btn hot">Save</button></div></form></div>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
