@@ -64,12 +64,13 @@ details[open]>summary::before{transform:rotate(90deg)}
 .band{margin:8px 0 0 4px}
 .band b{display:block;font-weight:600;margin-bottom:2px}
 .song{display:flex;gap:12px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--line)}
-.code{font-family:Righteous,system-ui,sans-serif;font-size:18px;color:#fff;background:var(--red);border:2px solid var(--red);border-radius:6px;padding:0 8px;flex:none;letter-spacing:.04em}
+.code{font-family:Righteous,system-ui,sans-serif;font-size:18px;color:#fff;background:var(--red);border:2px solid var(--red);border-radius:6px;padding:0 8px;flex:none;letter-spacing:.04em;min-width:70px;text-align:center;box-sizing:border-box}
 .code.maybe{background:transparent;color:var(--red);border-style:dashed}
 .empty{color:var(--soft);margin:0 0 8px 28px;font-size:14px}
 .note{color:var(--soft);font-size:13px;margin-top:24px}
 mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 .song{align-items:center}
+.song .t{min-width:0}
 .song .t{flex:1}
 .star{flex:none;width:44px;height:40px;border:0;background:none;color:var(--soft);font-size:24px;cursor:pointer;border-radius:8px;line-height:1}
 .star[aria-pressed=true]{color:#f2b705}
@@ -144,6 +145,6 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <label style="display:grid;gap:6px"><span>Anthropic API key <span style="color:var(--soft);font-size:14px">(for reading photos; saved on this device)</span></span><input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…" style="min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
 <p id="syncInfo" style="margin:0;color:var(--soft);font-size:14px"></p>
 <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" id="scancel">Close</button><button class="btn hot">Save</button></div></form></div>
-<script src="app.js?v=11"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>
