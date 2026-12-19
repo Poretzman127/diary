@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="claude:search" content="A catalog of every song in a bar jukebox, with each song's four-digit selection code, kept separately for each bar. Pick a bar from a dropdown, create new bars, and add jukebox card photos from the camera or photo library; the songs are read and sorted into collapsible genres, subgenres and bands. Retro jukebox title-strip look in cherry red and white.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Righteous&family=Kablammo&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a0a0e);--ink:light-dark(#1d0d12,#f6eef0);--soft:light-dark(#6b5a5f,#b9a6ab);--red:#d7263d;--teal:light-dark(#0f7c80,#4cc4c8);--line:light-dark(#eadfe2,#3a2228);--card:light-dark(#fbf6f7,#241016)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -37,11 +37,12 @@ header h1{font-size:clamp(34px,8vw,50px)}
 header p{margin:4px 0 0;opacity:.9}
 .hrow{display:flex;gap:12px;align-items:end;flex:1 1 auto;justify-content:space-between}
 .hrow label{flex:1 1 auto}
-#addPhotos{background:#fff;border-color:#fff;color:var(--red);font-weight:600;min-height:46px;flex:none}
-#bar{width:100%;min-height:46px;max-width:100%;padding:0 12px;border-radius:10px;border:2px solid #fff;background:#fff;color:#1d0d12;font-weight:600}
+.logo{flex:1 1 100%;text-align:center;font-family:Kablammo,Righteous,system-ui,sans-serif;font-size:clamp(46px,13.5vw,80px);letter-spacing:.05em;transform:scaleX(1.1);line-height:1.1;color:#fff;text-shadow:0 0 6px rgb(255 255 255/.55),0 0 18px rgb(255 255 255/.35),0 6px 28px rgb(40 0 10/.55),3px -4px 34px rgb(255 230 235/.3)}
+#addPhotos{background:#fff;border-color:#fff;color:var(--red);font-weight:600;height:48px;min-height:48px;flex:none}
+#bar{width:100%;height:48px;min-height:48px;max-width:100%;padding:0 36px 0 12px;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%2712%27 height=%278%27%3E%3Cpath d=%27M1 1l5 5 5-5%27 fill=%27none%27 stroke=%27%231d0d12%27 stroke-width=%272%27/%3E%3C/svg%3E") no-repeat right 14px center;border-radius:10px;border:2px solid #fff;color:#1d0d12;font-weight:600}
 </style>
 <header><div>
-<h1 style="flex:1 1 100%">jukeBox</h1>
+<h1 class="logo">jukeBox</h1>
 <div class="hrow"><label><span style="display:block;font-size:13px;opacity:.9">Bar</span><select id="bar" aria-label="Choose bar"><option>Loading…</option></select></label>
 <button class="btn" id="addPhotos">Add photos</button></div>
 </div></header>
