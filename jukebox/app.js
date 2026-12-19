@@ -101,7 +101,7 @@ const row=(r,term,by)=>{const on=favSet().has(r.key);const tag="";return `<div c
 function gaps(nums){const out=[];for(let i=0;i<nums.length-1;i++){const a=nums[i]+1,b=nums[i+1]-1;if(b>=a)out.push(a===b?pad(a):pad(a)+"–"+pad(b))}return out}
 function renderExtras(all,term){
   const fs=favSet(),favs=all.filter(r=>fs.has(r.key)).sort((a,b)=>cmp(a.code,b.code));
-  $("favs").innerHTML=favs.length&&!term?`<details class="fav" open><summary><h2>★ Favorites</h2><span class="n">${favs.length}</span></summary>${favs.map(r=>row(r,"",true)).join("")}</details>`:"";
+  $("favs").innerHTML=favs.length&&!term?`<details class="fav"${ls.get("jukebox.favOpen",false)?" open":""}><summary><h2>★ Favorites</h2><span class="n">${favs.length}</span></summary>${favs.map(r=>row(r,"",true)).join("")}</details>`:"";
   if(!all.length||term){$("check").innerHTML="";return}
   const cards=curBar()?.cards||[];
   const nums=[...new Set(cards.filter(c=>c.kind!=="strip"&&c.disc).map(c=>parseInt(c.disc,10)).filter(n=>n>0))].sort((a,b)=>a-b);
@@ -138,6 +138,7 @@ function render(){
   if(term&&!rows.length)$("list").innerHTML='<p class="empty">No matches.</p>';
 }
 $("q").addEventListener("input",render);
+$("favs").addEventListener("toggle",e=>{if(e.target.classList.contains("fav"))ls.set("jukebox.favOpen",e.target.open)},true);
 $("openAll").onclick=()=>$("list").querySelectorAll("details").forEach(d=>d.open=true);
 $("closeAll").onclick=()=>$("list").querySelectorAll("details").forEach(d=>d.open=false);
 $("refresh").onclick=load;
