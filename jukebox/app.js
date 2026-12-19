@@ -100,7 +100,7 @@ const hl=(t,term)=>{t=String(t??"");const e=esc(t);if(!term)return e;const i=t.t
 const row=(r,term,by)=>{const on=favSet().has(r.key);const tag="";return `<div class="song${tag?" isdup":""}"><span class="code${r.sure?"":" maybe"}" title="${r.sure?"":"Disc number worked out, not fully visible"}">${esc(r.code)}</span><span class="t">${hl(r.title,term)}${r.guess?` <span class="by" title="Title was hard to read; check it at the box">(?)</span>`:""}${by?` <span class="by">· ${esc(r.artist)}</span>`:""}${tag}</span><button class="star" data-k="${esc(r.key)}" aria-pressed="${on}" aria-label="${on?"Remove from":"Add to"} favorites">${on?"★":"☆"}</button></div>`};
 function gaps(nums){const out=[];for(let i=0;i<nums.length-1;i++){const a=nums[i]+1,b=nums[i+1]-1;if(b>=a)out.push(a===b?pad(a):pad(a)+"–"+pad(b))}return out}
 function renderExtras(all,term){
-  const fs=favSet(),favs=all.filter(r=>fs.has(r.key)).sort((a,b)=>cmp(a.code,b.code));
+  const fs=favSet(),favs=all.filter(r=>fs.has(r.key)).sort((a,b)=>{const t=x=>String(x.title).replace(/^(the|a|an)\s+/i,"").toLowerCase();return t(a).localeCompare(t(b))||cmp(a.code,b.code)});
   $("favs").innerHTML=favs.length&&!term?`<details class="fav"${ls.get("jukebox.favOpen",false)?" open":""}><summary><h2>★ Favorites</h2><span class="n">${favs.length}</span></summary>${favs.map(r=>row(r,"",true)).join("")}</details>`:"";
   if(!all.length||term){$("check").innerHTML="";return}
   const cards=curBar()?.cards||[];
