@@ -172,16 +172,28 @@ $("export").onclick=async()=>{
 };
 
 /* ---------- bars ---------- */
+// Everything the old Checkup flagged, as a to-do list: missing discs, unsure disc numbers, unsure strip codes.
+function issues(b){
+  const cards=b?.cards||[],skip=new Set((b?.skipDiscs||[]).map(pad)),out=[];
+  const nums=[...new Set(cards.filter(c=>c.kind!=="strip"&&c.disc).map(c=>parseInt(c.disc,10)).filter(n=>n>0))].sort((a,b)=>a-b);
+  for(let i=0;i<nums.length-1;i++)for(let n=nums[i]+1;n<nums[i+1];n++)if(!skip.has(pad(n)))out.push({type:"missing",disc:pad(n)});
+  for(const c of cards)if(c.kind!=="strip"&&(!c.disc||c.discSure===false))out.push({type:"disc",cid:c.id,disc:c.disc||"",songs:(c.songs||[]).slice(0,3)});
+  for(const c of cards)if(c.kind==="strip")for(const s of c.songs||[])if(s.codeSure===false)out.push({type:"code",cid:c.id,code:s.code,song:s});
+  return out;
+}
 function fillBars(){
-  const bars=allBars();
-  $("bar").innerHTML=(bars.length?"":'<option value="">No bars yet</option>')+bars.map(b=>`<option value="${esc(b.id)}">${esc(b.name)}</option>`).join("")+
+  const bars=allBars(),mine=issues(curBar());
+  $("bar").innerHTML=(bars.length?"":'<option value="">No bars yet</option>')+bars.map(b=>{const n=issues(b).length;return `<option value="${esc(b.id)}">${esc(b.name)}${n?` 🔴 ${n}`:""}</option>`}).join("")+
+    (mine.length?`<option value="__fix">🛠 Fix ${mine.length} problem${mine.length===1?"":"s"}</option>`:"")+
     (barId?'<option value="__rename">✎ Rename this bar</option>':"")+'<option value="__new">＋ Create new bar</option>';
   $("bar").value=barId||"";
   $("upTitle").textContent="Add photos · "+(curBar()?.name||"");
+  renderFix();
 }
 function chooseBar(id){barId=id;ls.set("jukebox.bar",id);$("q").value="";fillBars();render()}
 $("bar").addEventListener("change",e=>{
   const v=e.target.value;
+  if(v==="__fix"){e.target.value=barId||"";showFix();return}
   if(v==="__new"||v==="__rename"){e.target.value=barId||"";openModal(v==="__new"?"new":"rename");return}
   chooseBar(v);
 });
@@ -208,8 +220,8 @@ $("mform").addEventListener("submit",e=>{
 });
 
 /* ---------- photos ---------- */
-function showUpload(){if(!barId){openModal("new");return}$("needKey").hidden=!!aiKey();$("catalog").hidden=true;$("upload").hidden=false;renderCards();scrollTo(0,0)}
-function showCatalog(){$("upload").hidden=true;$("catalog").hidden=false;scrollTo(0,0)}
+function showUpload(){if(!barId){openModal("new");return}$("fix").hidden=true;$("pickWrap").after($("jobs"));$("needKey").hidden=!!aiKey();$("catalog").hidden=true;$("upload").hidden=false;renderCards();scrollTo(0,0)}
+function showCatalog(){$("upload").hidden=true;$("fix").hidden=true;$("catalog").hidden=false;$("upload").append($("jobs"));scrollTo(0,0)}
 $("addPhotos").onclick=showUpload;$("back").onclick=showCatalog;
 
 function renderCards(){
@@ -352,6 +364,52 @@ async function run(){
   busy=false;
 }
 for(const id of ["cam","roll"])$(id).addEventListener("change",e=>{const fs=[...e.target.files];e.target.value="";if(fs.length&&barId)addFiles(fs)});
+
+/* ---------- fix walkthrough ---------- */
+let fixStep=0,fixSkipped=new Set();
+const fixKey=it=>it.type+":"+(it.disc||"")+":"+(it.cid||"")+":"+(it.code||"");
+function showFix(){fixStep=0;fixSkipped=new Set();$("catalog").hidden=true;$("upload").hidden=true;$("fix").hidden=false;$("fixJobs").append($("jobs"));renderFix();scrollTo(0,0)}
+function renderFix(){
+  if(!$("fix")||$("fix").hidden)return;
+  const all=issues(curBar()),todo=all.filter(it=>!fixSkipped.has(fixKey(it)));
+  $("fixBar").textContent=curBar()?.name||"";
+  const miss=all.filter(it=>it.type==="missing").map(it=>it.disc);
+  $("fixSum").innerHTML=all.length?`<b>${all.length}</b> left${miss.length?` · discs to shoot: <b>${miss.join(", ")}</b>`:""}`:"";
+  const it=todo[0];
+  if(!it){$("fixStep").innerHTML=all.length?`<p>You skipped the rest. <button class="btn" id="fixAgain">Go through them again</button></p>`:`<h3 class="fixdone">All fixed ✓</h3><p>Nothing left to check at this bar.</p>`;return}
+  const songsTxt=l=>l.map(s=>`<div class="fs">${esc(s.title)} <span class="by">· ${esc(s.artist)}</span></div>`).join("");
+  let body="";
+  if(it.type==="missing")body=`<p class="fk">Missing disc</p><h3 class="fbig">Disc ${esc(it.disc)}</h3>
+    <p>Find disc <b>${esc(it.disc)}</b> in the box and take a photo of its card.</p>
+    <label class="btn hot fcam">Take photo<input class="fin" type="file" accept="image/*" capture="environment"></label>
+    <button class="btn" data-a="nodisc">This disc isn't in the box</button>`;
+  if(it.type==="disc")body=`<p class="fk">Disc number not certain</p><h3 class="fbig">Disc ${esc(it.disc||"??")}?</h3>
+    <p>Find the card with these songs and type its real disc number:</p>${songsTxt(it.songs)}
+    <div class="frow"><input class="fval" inputmode="numeric" maxlength="2" value="${esc(it.disc)}" aria-label="Disc number"><button class="btn hot" data-a="disc">Save</button></div>`;
+  if(it.type==="code")body=`<p class="fk">Code not certain</p><h3 class="fbig">${esc(it.code)}?</h3>
+    <p>Check the code for this song at the box:</p>${songsTxt([it.song])}
+    <div class="frow"><input class="fval" maxlength="12" value="${esc(it.code)}" aria-label="Selection code" autocapitalize="characters"><button class="btn hot" data-a="code">Save</button></div>`;
+  $("fixStep").innerHTML=`<p class="fpos">${todo.length} to go</p>${body}<button class="btn" data-a="skip">Skip for now</button>`;
+  $("fixStep").dataset.k=fixKey(it);
+}
+$("fix").addEventListener("click",e=>{
+  if(e.target.id==="fixAgain"){fixSkipped=new Set();renderFix();return}
+  if(e.target.id==="fixBack"){showCatalog();render();return}
+  const a=e.target.dataset.a;if(!a)return;
+  const it=issues(curBar()).find(x=>fixKey(x)===$("fixStep").dataset.k);if(!it)return;
+  const id=barId,val=$("fixStep").querySelector(".fval")?.value.trim();
+  if(a==="skip"){fixSkipped.add(fixKey(it));renderFix();return}
+  if(a==="nodisc")mutate(st=>{const b=st.bars.find(x=>x.id===id);if(b)b.skipDiscs=[...new Set([...(b.skipDiscs||[]),it.disc])]});
+  if(a==="disc"){const disc=pad(val);if(!val||disc==="00")return;
+    mutate(st=>{const b=st.bars.find(x=>x.id===id);if(!b)return;const c=b.cards.find(x=>x.id===it.cid);if(!c)return;
+      b.cards=b.cards.filter(x=>x===c||x.id!==disc);c.disc=disc;c.discSure=true;c.id=disc;for(const s of c.songs||[]){if(s.track){s.code=disc+pad(s.track);s.codeSure=true}}});}
+  if(a==="code"){const code=String(val||"").toUpperCase().replace(/\s+/g,"");if(!code)return;
+    mutate(st=>{const b=st.bars.find(x=>x.id===id);const c=b?.cards.find(x=>x.id===it.cid);const s=c?.songs.find(x=>x.code===it.code&&x.title===it.song.title);if(s){s.code=code;s.codeSure=true}});}
+});
+$("fix").addEventListener("change",e=>{
+  if(!e.target.classList.contains("fin"))return;
+  const fs=[...e.target.files];e.target.value="";if(fs.length&&barId)addFiles(fs);
+});
 
 /* ---------- settings ---------- */
 function openSettings(){$("aikey").value=ls.get("jukebox.aikey","");syncNote();$("settings").hidden=false}

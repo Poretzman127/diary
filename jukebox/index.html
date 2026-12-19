@@ -124,7 +124,7 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <h2 id="upTitle">Add photos</h2>
 <p style="margin:0;color:var(--soft)">Shoot the cards straight on with no glare. Any jukebox works — CD cards or 45 title strips, a few per photo. Each photo is read and sorted automatically.</p>
 <p id="needKey" hidden style="color:var(--red)">Paste your Anthropic API key in ⚙ Settings to read photos.</p>
-<div class="pick">
+<div class="pick" id="pickWrap">
 <label><b>Take photo</b><span>Use the camera now</span><input id="cam" type="file" accept="image/*" capture="environment"></label>
 <label><b>Choose from photos</b><span>Pick one or many from your camera roll</span><input id="roll" type="file" accept="image/*" multiple></label>
 </div>
@@ -132,6 +132,27 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <h3 style="font-size:24px;margin:28px 0 4px">Cards</h3>
 <p style="margin:0 0 6px;color:var(--soft);font-size:14px">Every card saved for this bar. Fix a wrong disc number here.</p>
 <div id="cards"></div>
+</section>
+
+<section id="fix" hidden>
+<style>
+#fix h2{font-size:clamp(28px,7vw,40px);margin:18px 0 4px}
+#fixSum{color:var(--soft);margin:0 0 14px}#fixSum b{color:var(--red)}
+#fixStep{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;justify-items:start}
+#fixStep p{margin:0}
+.fpos{color:var(--soft);font-size:14px}
+.fk{color:var(--red);font-weight:600;font-size:14px;text-transform:uppercase;letter-spacing:.06em}
+.fbig{font-size:34px}.fixdone{font-size:30px;color:var(--teal)}
+.fs{font-size:15px;padding:2px 0;border-top:1px dashed var(--line);width:100%}.fs .by{color:var(--soft);font-size:13px}
+.frow{display:flex;gap:8px}
+.fval{width:110px;min-height:44px;padding:0 12px;border:2px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-family:Righteous,system-ui,sans-serif;font-size:20px}
+.fcam{position:relative}.fcam input{position:absolute;opacity:0;width:1px;height:1px}
+</style>
+<button class="btn" id="fixBack">← Back to catalog</button>
+<h2>Fix · <span id="fixBar"></span></h2>
+<p id="fixSum"></p>
+<div id="fixStep"></div>
+<div id="fixJobs" style="margin-top:14px"></div>
 </section>
 </main>
 
@@ -151,6 +172,6 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <label style="display:grid;gap:6px"><span>Anthropic API key <span style="color:var(--soft);font-size:14px">(for reading photos; saved on this device)</span></span><input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…" style="min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
 <p id="syncInfo" style="margin:0;color:var(--soft);font-size:14px;overflow-wrap:anywhere"></p><button type="button" class="btn" id="copySync" hidden>Copy sync id</button>
 <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" id="scancel">Close</button><button class="btn hot">Save</button></div></form></div>
-<script src="app.js?v=14"></script>
+<script src="app.js?v=15"></script>
 </body>
 </html>
