@@ -41,6 +41,7 @@ header p{margin:4px 0 0;opacity:.9}
 #bar{width:100%;min-height:46px;max-width:100%;padding:0 12px;border-radius:10px;border:2px solid #fff;background:#fff;color:#1d0d12;font-weight:600}
 </style>
 <header><div>
+<h1 style="flex:1 1 100%">jukeBox</h1>
 <div class="hrow"><label><span style="display:block;font-size:13px;opacity:.9">Bar</span><select id="bar" aria-label="Choose bar"><option>Loading…</option></select></label>
 <button class="btn" id="addPhotos">Add photos</button></div>
 </div></header>
@@ -90,7 +91,7 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <div class="tools">
 <input id="q" type="search" placeholder="Search a band or song" aria-label="Search a band or song">
 </div>
-<div id="check"></div>
+<div id="check" hidden></div>
 <div id="favs"></div>
 <div id="list"></div>
 <p class="note">A dashed code means the disc number was partly hidden and was worked out from the photo. Double-check those at the box, and fix them under Add photos → Cards.</p>
