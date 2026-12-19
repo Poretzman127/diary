@@ -113,7 +113,10 @@ function renderExtras(all,term){
   const flags=miss.length+unsure.length+unsureCodes.length;
   $("check").innerHTML=`<details class="chk"><summary>Checkup${flags?` · ${flags} to look at`:" · all clear"}</summary>${parts.join("")}</details>`;
 }
+// Remember which genres/subgenres are open so a re-render (starring a song, a sync) doesn't slam them shut.
+const dPath=d=>{const p=[];for(let x=d;x&&x.id!=="list";x=x.parentElement)if(x.tagName==="DETAILS")p.unshift(x.querySelector(":scope>summary")?.textContent.replace(/\d+$/,"").trim());return p.join("/")};
 function render(){
+  const openSet=new Set([...$("list").querySelectorAll("details[open]")].map(dPath)),keep=()=>{if(!$("q").value.trim())$("list").querySelectorAll("details").forEach(d=>{if(openSet.has(dPath(d)))d.open=true})};
   const all=songs(),term=$("q").value.trim().toLowerCase(),b=curBar();
   renderExtras(all,term);
   const rows=term?all.filter(r=>(r.title+" "+r.artist+" "+r.code+" "+r.sub).toLowerCase().includes(term)):all;
@@ -136,6 +139,7 @@ function render(){
     return `<details class="g"${term?" open":""}><summary><h2>${esc(g)}</h2><span class="n">${gr.length}</span></summary>${inner||'<p class="empty">Nothing yet</p>'}</details>`;
   }).join("");
   if(term&&!rows.length)$("list").innerHTML='<p class="empty">No matches.</p>';
+  keep();
 }
 $("q").addEventListener("input",render);
 $("favs").addEventListener("toggle",e=>{if(e.target.classList.contains("fav"))ls.set("jukebox.favOpen",e.target.open)},true);
