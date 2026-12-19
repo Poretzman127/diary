@@ -35,11 +35,15 @@ header{background:var(--red);color:#fff;padding:calc(22px + env(safe-area-inset-
 header>div{max-width:860px;margin:0 auto;display:flex;flex-wrap:wrap;gap:12px 20px;align-items:end;justify-content:space-between}
 header h1{font-size:clamp(34px,8vw,50px)}
 header p{margin:4px 0 0;opacity:.9}
-#bar{min-height:46px;max-width:100%;padding:0 12px;border-radius:10px;border:2px solid #fff;background:#fff;color:#1d0d12;font-weight:600}
+.hrow{display:flex;gap:12px;align-items:end;flex:1 1 auto;justify-content:space-between}
+.hrow label{flex:1 1 auto}
+#addPhotos{background:#fff;border-color:#fff;color:var(--red);font-weight:600;min-height:46px;flex:none}
+#bar{width:100%;min-height:46px;max-width:100%;padding:0 12px;border-radius:10px;border:2px solid #fff;background:#fff;color:#1d0d12;font-weight:600}
 </style>
 <header><div>
 <div><h1>Jukebox catalog</h1><p>Find a song, punch in its code.</p></div>
-<label><span style="display:block;font-size:13px;opacity:.9">Bar</span><select id="bar" aria-label="Choose bar"><option>Loading…</option></select></label>
+<div class="hrow"><label><span style="display:block;font-size:13px;opacity:.9">Bar</span><select id="bar" aria-label="Choose bar"><option>Loading…</option></select></label>
+<button class="btn" id="addPhotos">Add photos</button></div>
 </div></header>
 
 <main>
@@ -48,7 +52,8 @@ header p{margin:4px 0 0;opacity:.9}
 <section id="catalog">
 <style>
 .tools{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:12px 0;display:flex;gap:8px;flex-wrap:wrap}
-@media(max-width:600px){.tools{position:static}.tools .btn{min-height:40px;padding:0 12px;font-size:15px}}
+.bottools{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 0;padding-top:16px;border-top:1px solid var(--line)}
+@media(max-width:600px){.bottools .btn{min-height:40px;padding:0 12px;font-size:15px}}
 #q{flex:1 1 200px;min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
 #stats{color:var(--soft);font-size:14px;margin:12px 0 4px}
 details{border-radius:12px}
@@ -61,10 +66,10 @@ details[open]>summary::before{transform:rotate(90deg)}
 .n{font-size:13px;color:var(--soft);background:var(--card);border:1px solid var(--line);border-radius:99px;padding:2px 10px;flex:none}
 .s{margin:4px 0 10px 18px;background:var(--card);padding:2px 12px 8px}
 .s>summary h3{font-size:19px;color:var(--teal);flex:1}
-.band{margin:8px 0 0 4px}
-.band b{display:block;font-weight:600;margin-bottom:2px}
-.song{display:flex;gap:12px;align-items:baseline;padding:4px 0;border-top:1px dashed var(--line)}
-.code{font-family:Righteous,system-ui,sans-serif;font-size:18px;color:#fff;background:var(--red);border:2px solid var(--red);border-radius:6px;padding:0 8px;flex:none;letter-spacing:.04em;min-width:70px;text-align:center;box-sizing:border-box}
+.band{margin:6px 0 0 4px}
+.band b{display:block;font-weight:600;font-size:14px;margin-bottom:1px}
+.song{display:flex;gap:8px;align-items:baseline;padding:1px 0;border-top:1px dashed var(--line);font-size:14px;line-height:1.3}
+.code{font-family:Righteous,system-ui,sans-serif;font-size:14px;line-height:1.4;color:#fff;background:var(--red);border:1.5px solid var(--red);border-radius:5px;padding:0 6px;flex:none;letter-spacing:.04em;min-width:54px;text-align:center;box-sizing:border-box}
 .code.maybe{background:transparent;color:var(--red);border-style:dashed}
 .empty{color:var(--soft);margin:0 0 8px 28px;font-size:14px}
 .note{color:var(--soft);font-size:13px;margin-top:24px}
@@ -72,12 +77,12 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 .song{align-items:center}
 .song .t{min-width:0}
 .song .t{flex:1}
-.star{flex:none;width:44px;height:40px;border:0;background:none;color:var(--soft);font-size:24px;cursor:pointer;border-radius:8px;line-height:1}
+.star{flex:none;width:36px;height:26px;border:0;background:none;color:var(--soft);font-size:18px;cursor:pointer;border-radius:8px;line-height:1}
 .star[aria-pressed=true]{color:#f2b705}
 .star:focus-visible{outline:2px solid var(--red)}
 .fav{border:2px solid #f2b705;border-radius:12px;padding:4px 12px 10px;margin:12px 0}
 .fav>summary h2{font-size:26px;flex:1}
-.fav .by{color:var(--soft);font-size:14px}
+.fav .by,.song .by{color:var(--soft);font-size:13px}
 .chk{background:var(--card);border-radius:12px;padding:4px 12px;margin:12px 0}
 .chk>summary{font-weight:600}
 .chk p{margin:6px 0 10px;font-size:15px}
@@ -85,17 +90,18 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 </style>
 <div class="tools">
 <input id="q" type="search" placeholder="Search a band or song" aria-label="Search a band or song">
-<button class="btn hot" id="addPhotos">Add photos</button>
-<button class="btn" id="export">Export list</button>
-<button class="btn" id="refresh">Refresh</button>
-<button class="btn" id="openSettings">⚙</button>
-<button class="btn" id="openAll">Open all</button><button class="btn" id="closeAll">Close all</button>
 </div>
 <p id="stats"></p>
 <div id="check"></div>
 <div id="favs"></div>
 <div id="list"></div>
 <p class="note">A dashed code means the disc number was partly hidden and was worked out from the photo. Double-check those at the box, and fix them under Add photos → Cards.</p>
+<div class="bottools">
+<button class="btn" id="export">Export list</button>
+<button class="btn" id="refresh">Refresh</button>
+<button class="btn" id="openSettings" aria-label="Settings">⚙</button>
+<button class="btn" id="openAll">Open all</button><button class="btn" id="closeAll">Close all</button>
+</div>
 </section>
 
 <section id="upload" hidden>
@@ -145,6 +151,6 @@ mark{background:light-dark(#ffe07a,#7a5a00);color:inherit;border-radius:3px}
 <label style="display:grid;gap:6px"><span>Anthropic API key <span style="color:var(--soft);font-size:14px">(for reading photos; saved on this device)</span></span><input id="aikey" type="password" autocomplete="off" placeholder="sk-ant-…" style="min-height:48px;padding:0 14px;border:2px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)"></label>
 <p id="syncInfo" style="margin:0;color:var(--soft);font-size:14px;overflow-wrap:anywhere"></p><button type="button" class="btn" id="copySync" hidden>Copy sync id</button>
 <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn" id="scancel">Close</button><button class="btn hot">Save</button></div></form></div>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
